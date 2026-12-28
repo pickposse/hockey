@@ -3,7 +3,7 @@ import { DAY, DEFAULT_RULES, MAX_GAMES, addDays, arrange, cleanEntry, emptyEntry
 
 const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const NEXT_START = '2027-01-04';
-const S = { stage: 'load', pool: null, players: {}, weeks: {}, results: {}, entries: {}, ideas: {}, teams: {}, bot: 0, newPool: { rules: { ...DEFAULT_RULES }, firstWeek: NEXT_START, practice: [NEXT_START], note: '' } };
+const S = { stage: 'load', pool: null, players: {}, weeks: {}, results: {}, entries: {}, ideas: {}, chat: [], teams: {}, bot: 0, newPool: { rules: { ...DEFAULT_RULES }, firstWeek: NEXT_START, practice: [NEXT_START], note: '' } };
 const V = { tab: 'picks', week: '', act: '', open: '', msg: '', save: '', form: 'join', rules: null, code: '', has: null };
 let B, explain;
 
@@ -97,6 +97,16 @@ function vSeason() {
 const vIdeas = () => `<div class="top"><div><h2>Idea box</h2><p>Suggest a change and vote for the ones you like.</p></div></div><form id="ideaf" class="card" style="margin-bottom:14px"><label for="idea">Your idea<input id="idea" maxlength="200" placeholder="What would make it more fun?"></label><button class="red">Post idea</button></form>
   ${Object.entries(S.ideas).map(([id, x]) => ({ id, ...x, n: Object.keys(x.v || {}).length })).sort((a, b) => b.n - a.n || a.at - b.at).map(x => { const my = !!x.v?.[me()]; return `<div class="card idea">${btn('v:' + x.id, `<span class="num">${x.n}</span><span class="small">${my ? 'Voted' : 'Vote'}</span>`, 'vote' + (my ? ' dark' : ''), `aria-pressed="${my}"`)}<div><p>${esc(x.t)}</p><p class="dim small">${x.uid === me() ? 'Your idea' : 'From ' + esc(S.players[x.uid]?.name || 'a former player')}</p>${isAdmin() || x.uid === me() ? btn('d:' + x.id, 'Delete', 'soft small', 'style="margin-top:8px"') : ''}</div></div>`; }).join('') || '<div class="card"><p>No ideas yet. Yours can be the first.</p></div>'}`;
 
+// ---------- chat ----------
+const seenKey = () => 'hockey-chat-' + me();
+let seen = null;
+const lastSeen = () => { if (seen === null) try { seen = +localStorage.getItem(seenKey()) || 0; } catch { seen = 0; } return seen; };
+const markSeen = () => { const t = S.chat.at(-1)?.at || 0; if (t > lastSeen()) { seen = t; try { localStorage.setItem(seenKey(), t); } catch {} } };
+const unread = () => S.chat.filter(x => x.uid !== me() && x.at > lastSeen()).length;
+const when = t => new Date(t).toLocaleString('en-US', { ...(now() - t > 6 * DAY ? { month: 'short', day: 'numeric' } : { weekday: 'short' }), hour: 'numeric', minute: '2-digit' });
+const vChat = () => S.chatOff ? `<div class="top"><div><h2>Chat</h2></div></div><div class="card"><p>${isAdmin() ? 'Chat needs the updated database rules. Publish the newest firestore.rules in Firebase, then reload this page.' : "Chat isn't turned on yet. Check back soon."}</p></div>`
+  : `<div class="top"><div><h2>Chat</h2><p>Everyone in the pool can read this.</p></div></div><div class="card talk"><div id="talk" tabindex="0" role="log" aria-label="Messages">${S.chat.map(x => `<div class="line ${x.uid === me() ? 'mine' : ''}"><p class="dim small"><b>${x.uid === me() ? 'You' : esc(S.players[x.uid]?.name || 'Former player')}</b> ${when(x.at)}</p><p class="bub">${esc(x.t)}</p>${isAdmin() || x.uid === me() ? btn('u:' + x.id, 'Delete', 'del') : ''}</div>`).join('') || '<p class="dim">No messages yet. Say hello.</p>'}</div><form id="chatf"><input id="chatt" maxlength="300" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button class="red">Send</button></form></div>`;
+
 // ---------- directions ----------
 const quick = r => `<ol class="steps"><li><span><b>Tap the team you think will win</b> in each of the ${r.games} games. Everyone picks the same games.</span></li>${r.best ? `<li><span><b>Star your ${plural(r.best, 'key pick')}.</b> Each one that's right is worth ${r.bonus} extra.</span></li>` : ''}<li><span><b>Guess the total goals</b> in the week's last game. It breaks ties.</span></li><li><span><b>Check back for scores.</b> There's a winner every week and a season champion.</span></li></ol>`;
 function vHelp() {
@@ -107,6 +117,7 @@ function vHelp() {
   <section><h3>When picks lock</h3><ul><li>Each game locks at its own start time. You can change any pick until then.</li><li>Picks save as you tap. Look for "Saved" at the top.</li><li>Nobody sees your pick until that game starts.</li><li>Next week's games show up on Thursday.</li></ul></section>
   <section><h3>New to hockey?</h3><p>Every game has a winner. If it's tied at the end, they play overtime, then a shootout. Tap "Compare teams" under any game for these:</p><dl><dt>Record, like 28-15-5</dt><dd>Wins, losses and overtime losses. More wins is better.</dd><dt>Wins, last 10</dt><dd>How the team is playing lately. 6 or more is hot.</dd><dt>Road / home record</dt><dd>How the visiting team does away, and how the home team does at home. Home teams win a bit more than half the time.</dd><dt>Goals per game and goals allowed</dt><dd>You want a team that scores more and allows fewer. Green marks the better number.</dd><dt>"Also played last night"</dt><dd>That team may be tired.</dd></dl><p style="margin-top:10px">Still not sure? "Pick the rest for me" flips a coin on anything you leave blank.</p></section>
   <section><h3>Put it on your phone</h3><ul><li><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</li><li><b>Android:</b> open it in Chrome, tap the three dots, then Add to Home screen.</li></ul></section>
+  <section><h3>Chat and ideas</h3><p>Use Chat to talk with the other players. A number on the tab means new messages, but your phone won't get alerts. Put rule suggestions under Ideas so people can vote on them.</p></section>
   <section><h3>Forgot your PIN?</h3><p>If you added an email, tap "Forgot PIN" when you sign in. If you didn't, ask the commissioner for a new one. You can add an email any time under Account.</p></section></div>`;
 }
 
@@ -154,10 +165,11 @@ function vRun() {
 }
 
 // ---------- drawing ----------
-const TABS = { picks: ['Picks', vPicks], week: ['Week', vWeek], season: ['Season', vSeason], ideas: ['Ideas', vIdeas], help: ['Help', vHelp] }, MORE = { acct: vAcct, run: vRun };
+const TABS = { picks: ['Picks', vPicks], week: ['Week', vWeek], season: ['Season', vSeason], chat: ['Chat', vChat], ideas: ['Ideas', vIdeas], help: ['Help', vHelp] }, MORE = { acct: vAcct, run: vRun };
 let shown = '';
 function draw(top) {
   if (!B || S.stage === 'load') return;
+  const talk = $('talk'), low = !talk || talk.scrollHeight - talk.scrollTop - talk.clientHeight < 60, at = talk?.scrollTop;
   const inn = S.stage === 'in', view = inn ? V.tab : S.stage + V.form, box = $('view'), keep = {}, opened = [...box.querySelectorAll('details[open]')].map(d => d.id), f = document.activeElement;
   if (view === shown) for (const x of box.querySelectorAll('input,textarea,select')) if (x.id && x.id !== 'wk' && !x.readOnly && x.value !== (x.tagName === 'SELECT' ? x.options[0]?.value : x.defaultValue)) keep[x.id] = x.value;
   const fid = f?.id, sel = f?.selectionStart;
@@ -167,7 +179,9 @@ function draw(top) {
   $('acct').hidden = !inn; $('navbar').hidden = !inn; $('clockbar').hidden = !B.preview;
   if (B.preview) $('clock').innerHTML = `<p>Preview, sample data<b>${new Date(S.clock).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</b></p>${btn('pv:skip', 'Skip a day')}${btn('pv:week', 'Finish week')}`;
   box.innerHTML = `<div role="status">${V.msg ? `<p class="msg">${esc(V.msg)}</p>` : S.error && inn ? `<p class="msg">${esc(S.error)}</p>` : ''}</div>` + (inn ? (TABS[V.tab]?.[1] || MORE[V.tab])() : vGate()) + (B.preview ? `<p class="note">Players, matchups, records and scores here are made up. ${btn('pv:reset', 'Start the preview over', 'soft')}</p>` : '');
-  if (inn) $('nav').innerHTML = Object.entries(TABS).map(([k, t]) => btn('tab:' + k, t[0], '', V.tab === k ? 'aria-current="page"' : '')).join('');
+  if ($('talk')) { $('talk').scrollTop = low ? 1e6 : at; if (!document.hidden) markSeen(); }
+  const fresh = inn && V.tab !== 'chat' && !S.chatOff ? unread() : 0;
+  if (inn) $('nav').innerHTML = Object.entries(TABS).map(([k, t]) => btn('tab:' + k, t[0] + (k === 'chat' && fresh ? `<span class="dot" aria-label="${fresh} new">${fresh}</span>` : ''), '', V.tab === k ? 'aria-current="page"' : '')).join('');
   for (const id in keep) if ($(id)) { const old = $(id).value; $(id).value = keep[id]; if ($(id).tagName === 'SELECT' && !$(id).value) $(id).value = old; }
   opened.forEach(id => { if ($(id)) $(id).open = true; });
   if (fid && $(fid)) { $(fid).focus({ preventScroll: true }); try { if (sel != null) $(fid).setSelectionRange(sel, sel); } catch {} }
@@ -184,7 +198,7 @@ document.addEventListener('click', ev => {
   if (a === 'tab') return go(x);
   if (a === 'acct') return go('acct');
   if (a === 'form') { V.form = x; V.msg = ''; return draw(true); }
-  if (a === 'out') { V.tab = 'picks'; V.form = 'in'; V.act = ''; return attempt(() => B.signOut()); }
+  if (a === 'out') { V.tab = 'picks'; V.form = 'in'; V.act = ''; seen = null; return attempt(() => B.signOut()); }
   if (a === 'pv') { V.msg = ''; if (x === 'week') { V.tab = 'week'; V.week = current(); } if (x === 'reset') V.week = ''; B[x](); return draw(x === 'week'); }
   if (a === 'o') { V.open = V.open === x ? '' : x; return draw(); }
   if (a === 't') { if (locked(w, x)) return draw(); const e = structuredClone(entry(w)); if (e.p[x] === y) delete e.p[x]; else e.p[x] = y; V.msg = ''; return save(w, e); }
@@ -198,6 +212,7 @@ document.addEventListener('click', ev => {
   }
   if (a === 'actdone') { V.act = ''; return draw(true); }
   if (a === 'v') return attempt(() => B.vote(x, !S.ideas[x].v?.[me()]));
+  if (a === 'u') return attempt(() => B.unsay(x));
   if (a === 'd') return attempt(() => B.delIdea(x), 'Idea deleted.');
   if (!isAdmin()) return;
   if (a === 'm' || a === 'p') { const s = SET.find(s => s[0] === x), r = V.rules ||= { ...S.pool.rules }; r[x] = Math.max(s[2], Math.min(s[3], r[x] + (a === 'p' ? 1 : -1))); return draw(); }
@@ -239,6 +254,7 @@ document.addEventListener('submit', async ev => {
     mailf: () => attempt(async () => { await B.addEmail(v('ae'), v('ap')); clear(); }, 'Check your inbox and tap the link to confirm. Until then, sign in the way you do now.'),
     pinf: () => attempt(async () => { await B.changePin(v('po'), v('pn')); clear(); }, 'Your PIN is changed.'),
     ideaf: () => attempt(async () => { const t = v('idea'); if (t) { clear(); await B.addIdea(t); } }),
+    chatf: () => attempt(async () => { const t = v('chatt'); if (!t) return; clear(); try { await B.say(t); } catch (e) { if ($('chatt')) $('chatt').value = t; throw e; } }),
     notef: () => attempt(async () => { const t = v('note'); $('note').defaultValue = t; await B.savePool({ note: t }); }, 'Note posted.'),
     resetf: () => attempt(async () => { const k = $('rp').value, p = v('rn'); await B.resetPin(k, p); clear(); return `${S.players[k].name}'s new PIN will work after the next score update.`; })
   }[f.id];

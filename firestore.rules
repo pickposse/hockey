@@ -78,6 +78,16 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isPlayer() && resource.data.uid == request.auth.uid);
     }
 
+    // Chat. The time is set by the server, so messages can't be back-dated.
+    match /chat/{id} {
+      allow read: if isPlayer();
+      allow create: if isPlayer() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['t', 'uid', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.t is string && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 300;
+      allow delete: if isAdmin() || (isPlayer() && resource.data.uid == request.auth.uid);
+    }
+
     // A temporary PIN from the commissioner. The score updater applies it, then deletes it.
     match /resets/{uid} { allow read, write: if isAdmin(); }
   }

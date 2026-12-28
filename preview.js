@@ -47,7 +47,8 @@ const fresh = () => ({ now: midnight('2027-02-15', 0) + 9 * 36e5, in: true, name
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
 function sync() {
   for (let id = FIRST; id <= LAST && D.now >= midnight(id, 0) - 4 * DAY; id = addDays(id, 7)) D.weeks[id] ??= makeWeek(id, D.pool.rules);
-  Object.assign(S, { pool: D.pool, weeks: D.weeks, ideas: D.ideas, bot: D.now, loaded: true, clock: D.now, user: D.in ? { uid: 'u0', email: D.email || null } : null, stage: D.in ? 'in' : 'out', results: {}, entries: {} });
+  D.chat ??= [['u1', 'Detroit again? Bold.', 50], ['u2', 'They have won 6 of 10, leave me alone', 47], ['u4', 'Picks are coming, I swear', 12]].map(([uid, t, m], i) => ({ id: 'c' + i, uid, t, at: D.now - m * 6e4 }));
+  Object.assign(S, { chat: D.chat, pool: D.pool, weeks: D.weeks, ideas: D.ideas, bot: D.now, loaded: true, clock: D.now, user: D.in ? { uid: 'u0', email: D.email || null } : null, stage: D.in ? 'in' : 'out', results: {}, entries: {} });
   S.players = Object.fromEntries(NAMES.map((n, i) => ['u' + i, { name: i ? n : D.name, active: !D.off['u' + i] }]));
   S.teams = teamFacts(D.now); S.teams.m = {};
   for (const [id, w] of Object.entries(D.weeks)) {
@@ -76,5 +77,6 @@ export const backend = {
   entries: async w => Object.fromEntries(NAMES.map((_, i) => ['u' + i, stored(w, 'u' + i)])),
   savePool: ok(v => { Object.assign(D.pool, v); }), saveWeek: ok((w, v) => { if (v.rebuild) D.weeks[w] = makeWeek(w, D.pool.rules); else for (const k in v) k.startsWith('fix.') ? D.weeks[w].fix[k.slice(4)] = v[k] : D.weeks[w][k] = v[k]; }),
   getCode: async () => D.code, setCode: ok(c => { D.code = c; }), setActive: ok((u, a) => { D.off[u] = !a; }), resetPin: async () => {},
+  say: ok(t => { D.chat.push({ id: 'c' + Date.now(), uid: 'u0', t, at: D.now }); }), unsay: ok(id => { D.chat = D.chat.filter(x => x.id !== id); }),
   addIdea: ok(t => { D.ideas['i' + Date.now()] = { t, uid: 'u0', at: Date.now(), v: { u0: true } }; }), vote: ok((i, y) => { if (y) D.ideas[i].v.u0 = true; else delete D.ideas[i].v.u0; }), delIdea: ok(i => { delete D.ideas[i]; })
 };

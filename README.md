@@ -14,7 +14,7 @@ Until Firebase is connected, the site shows a preview with sample players.
 
 **3. Connect the site.** Project settings (gear) > Your apps > Web (`</>`) > give it a name > Register. Copy the four values `apiKey`, `authDomain`, `projectId` and `appId` into `config.js`. These are meant to be public.
 
-**4. Publish the database rules.** Firestore Database > Rules. Delete what's there, paste everything from `firestore.rules`, and press Publish. Don't skip this: the rules keep picks hidden and locked.
+**4. Publish the database rules.** (Repeat this whenever `firestore.rules` changes.) Firestore Database > Rules. Delete what's there, paste everything from `firestore.rules`, and press Publish. Don't skip this: the rules keep picks hidden and locked.
 
 **5. Give the score job its key.**
 - Firebase: Project settings > Service accounts > Generate new private key. A file downloads.

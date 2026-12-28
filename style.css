@@ -81,3 +81,10 @@ form label,.tool label{display:grid;gap:4px;font-weight:500}form .small,.tool .s
 @media(max-width:440px){.team{grid-template-columns:36px minmax(0,1fr)}.team .puck{width:36px;height:36px;font-size:15px}}
 .games{align-items:start}
 @media(max-width:600px){header:has(#acct:not([hidden])) .art{display:none}}
+nav div{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{position:relative;font-size:clamp(14px,4vw,16px)}
+.dot{position:absolute;top:4px;right:4px;min-width:20px;padding:0 5px;border-radius:10px;background:var(--redfill);color:#fff;font-size:13px;line-height:20px}
+#talk{height:min(52vh,560px);overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:12px}#talk>:first-child{margin-top:auto}
+.line{max-width:85%;align-self:flex-start}.line.mine{align-self:flex-end;text-align:right}
+.bub{display:inline-block;text-align:left;background:var(--soft);border-radius:12px;padding:8px 12px;overflow-wrap:anywhere}.mine .bub{background:var(--sel);color:var(--selink)}
+.del{display:block;font-size:13px;font-weight:400;color:var(--dim);padding:4px 2px;min-height:32px}.mine .del{margin-left:auto}
+#chatf{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding-top:12px}

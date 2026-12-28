@@ -45,6 +45,10 @@ async function enter(u) {
   on(F.collection(db, 'players'), s => S.players = all(s));
   on(F.collection(db, 'results'), s => S.results = all(s));
   on(F.collection(db, 'ideas'), s => S.ideas = all(s));
+  // Newest 40 messages. If the chat rules aren't published yet, only the chat is affected.
+  stops.push(F.onSnapshot(F.query(F.collection(db, 'chat'), F.orderBy('at', 'desc'), F.limit(40)), s => {
+    S.chat = s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { id: d.id, t: x.t, uid: x.uid, at: x.at.toMillis() }; }).reverse(); S.chatOff = false; changed();
+  }, () => { S.chatOff = true; changed(); }));
   on(doc('teams/current'), s => S.teams = s.data() || {});
   on(doc('status/bot'), s => S.bot = s.data()?.at || 0);
   on(F.collection(db, 'weeks'), s => {
@@ -100,5 +104,7 @@ export const backend = {
   resetPin: (uid, pin) => F.setDoc(doc('resets/' + uid), { pin }),
   addIdea: t => F.addDoc(F.collection(db, 'ideas'), { t, uid: S.user.uid, at: Date.now(), v: { [S.user.uid]: true } }),
   vote: (id, yes) => F.updateDoc(doc('ideas/' + id), { ['v.' + S.user.uid]: yes ? true : F.deleteField() }),
+  say: t => F.addDoc(F.collection(db, 'chat'), { t, uid: S.user.uid, at: F.serverTimestamp() }),
+  unsay: id => F.deleteDoc(doc('chat/' + id)),
   delIdea: id => F.deleteDoc(doc('ideas/' + id))
 };
