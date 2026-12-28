@@ -1,6 +1,6 @@
 # Hockey pool
 
-A free weekly NHL pick'em. Everyone picks the same games, stars a few best picks and guesses a tiebreaker. The site runs on GitHub Pages, picks are stored in Firebase, and a GitHub job loads games and scores.
+A free weekly NHL pick'em. Everyone picks the same games, stars a few key picks and guesses a tiebreaker. The site runs on GitHub Pages, picks are stored in Firebase, and a GitHub job loads games and scores.
 
 Until Firebase is connected, the site shows a preview with sample players.
 
