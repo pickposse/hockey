@@ -1,0 +1,26 @@
+name: Update scores
+on:
+  schedule: # UTC times. Every 15 minutes from noon to 3 AM Eastern, then twice in the morning.
+    - cron: "7,22,37,52 17-23 * 1-4,9-12 *"
+    - cron: "7,22,37,52 0-7 * 1-4,9-12 *"
+    - cron: "12 11,15 * 1-4,9-12 *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: scores
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+        working-directory: bot
+      - run: node update.mjs
+        working-directory: bot
+        env:
+          FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}

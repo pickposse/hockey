@@ -1,0 +1,1 @@
+{ "name": "hockey-pool-bot", "private": true, "type": "module", "scripts": { "start": "node update.mjs" }, "dependencies": { "firebase-admin": "^13.0.0" } }
