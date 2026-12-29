@@ -37,7 +37,7 @@ Until Firebase is connected, the site shows a preview with sample players.
 ## Each week
 
 - New games appear Thursday for the following week. There's nothing you have to do.
-- Before Monday's first game, use "Check who is missing" and send a group text.
+- Before Monday's first game, use "Check who is missing", then "Email them a reminder".
 - Rule changes made in Commissioner tools start with the next week that hasn't begun.
 
 ## If something looks wrong

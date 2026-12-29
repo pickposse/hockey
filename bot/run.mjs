@@ -7,13 +7,19 @@ const sort = v => Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? 
 const plain = g => ({ a: g.a, h: g.h, t: g.t });
 const seasonOf = id => { const y = +id.slice(0, 4), s = +id.slice(5, 7) >= 8 ? y : y - 1; return `${s}${s + 1}`; };
 
-export async function run({ db, setPin, get, now = Date.now(), log = console.log }) {
+export async function run({ db, setPin, emails, get, now = Date.now(), log = console.log }) {
   const pool = await db.get('config/pool');
   if (!pool) { log('The pool is not set up yet. Open the website and create it, then run this again.'); return 'not set up'; }
   for (const [uid, r] of Object.entries(await db.list('resets'))) {
     try { await setPin(uid, r.pin); log('Reset one password'); } catch (e) { log('Could not reset a password: ' + e.message); }
     await db.del('resets/' + uid);
   }
+
+  // Keep the commissioner's private email list matched to the real sign-in emails.
+  if (emails) try {
+    const list = await emails(), old = await db.get('config/private');
+    if (old && !same(list, old.emails || {})) { await db.update('config/private', { emails: list }); log('Updated the email list'); }
+  } catch (e) { log('Could not update the email list: ' + e.message); }
 
   const rules = { ...DEFAULT_RULES, ...pool.rules }, weeks = await db.list('weeks'), cur = weekOf(now), next = addDays(cur, 7);
   const teams = await db.get('teams/current');

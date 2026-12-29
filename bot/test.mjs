@@ -19,14 +19,16 @@ const get = async p => {
   throw new Error('unexpected ' + p);
 };
 const db = { get: async p => store[p] ? structuredClone(store[p]) : null, list: async p => Object.fromEntries(Object.keys(store).filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/')).map(k => [k.slice(p.length + 1), structuredClone(store[k])])), set: async (p, v) => { assert(!JSON.stringify(v, (k, x) => x === undefined ? '!!undefined' : x).includes('!!undefined'), 'undefined in ' + p); store[p] = structuredClone(v); }, update: async (p, v) => { Object.assign(store[p], structuredClone(v)); }, del: async p => { delete store[p]; } };
-const go = () => run({ db, get, now, setPin: async (u, p) => pins.push([u, p]), log() {} });
+const go = () => run({ db, get, now, setPin: async (u, p) => pins.push([u, p]), emails: async () => ({ x: { e: 'x@example.com', ok: true } }), log() {} });
 
 assert.equal(weekOf(Date.parse('2027-01-11T04:30:00Z')), '2027-01-04'); // Sunday night in New York
 assert.equal(await go(), 'not set up');
 store['config/pool'] = { admins: ['x'], rules: { games: 12, best: 3, bonus: 1, drop: 2 }, firstWeek: '2027-01-04', practice: ['2027-01-04'] };
+store['config/private'] = { code: 'ABC' };
 store['resets/y'] = { pin: '123456' };
 await go();
 assert.deepEqual(pins, [['y', '123456']]); assert(!store['resets/y']);
+assert.deepEqual(store['config/private'], { code: 'ABC', emails: { x: { e: 'x@example.com', ok: true } } });
 const W = structuredClone(store['weeks/2027-01-04']);
 assert.equal(W.slate.length, 12); assert.equal(W.practice, true); assert(!store['weeks/2027-01-11']);
 assert(W.starts.every((t, i) => !i || t >= W.starts[i - 1])); assert.equal(W.tie, W.slate[11]);

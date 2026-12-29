@@ -89,3 +89,4 @@ nav div{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{position:relati
 .del{display:block;font-size:13px;font-weight:400;color:var(--dim);padding:4px 2px;min-height:32px}.mine .del{margin-left:auto}
 #chatf{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding-top:12px}
 .pw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.btn{display:grid;place-items:center;min-height:44px;border-radius:8px;padding:8px 14px;font-weight:600;text-decoration:none;text-align:center}.tool .links .btn{flex:1 1 130px}.addr{overflow-wrap:anywhere}

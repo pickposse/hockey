@@ -15,7 +15,7 @@ const real = u => u?.email && !u.email.endsWith(NOMAIL) ? u.email : null;
 const doc = p => F.doc(db, p), read = async p => { const d = await F.getDoc(doc(p)); return d.exists() ? d.data() : null; };
 
 const SAY = {
-  'auth/invalid-credential': "That name and password don't match. If you added an email, sign in with the email instead of your name.",
+  'auth/invalid-credential': "That name and password don't match. Sign in with your email. If you joined without one, use your name.",
   'auth/email-already-in-use': 'That name or email already has an account. Sign in instead, or choose a different name.',
   'auth/invalid-email': "That email doesn't look right.",
   'auth/weak-password': 'Use a password of at least 6 characters.',
@@ -32,7 +32,8 @@ const all = s => Object.fromEntries(s.docs.map(d => [d.id, d.data()]));
 
 async function enter(u) {
   stop();
-  S.user = u ? { uid: u.uid, email: real(u) } : null; S.entries = {}; S.error = '';
+  if (u && !u.emailVerified) await u.reload().catch(() => {});
+  S.user = u ? { uid: u.uid, email: real(u), confirmed: u.emailVerified } : null; S.entries = {}; S.error = '';
   try { S.pool = await read('config/pool'); } catch (e) { S.error = explain(e); }
   if (!u) { S.stage = S.error ? 'error' : S.pool ? 'out' : 'setup'; return changed(); }
   if (!S.pool) { S.stage = 'setup'; return changed(); }
@@ -73,15 +74,18 @@ export const backend = {
   signIn: (id, pin) => A.signInWithEmailAndPassword(auth, loginFor(id), pin),
   signOut: () => A.signOut(auth),
   join: ({ name, email, pin, code }) => quietly(async () => {
-    const u = auth.currentUser || (await A.createUserWithEmailAndPassword(auth, loginFor(email || name), pin)).user;
+    const u = auth.currentUser || (await A.createUserWithEmailAndPassword(auth, email, pin)).user;
     await join(u, name, code);
+    if (real(u) && !u.emailVerified) A.sendEmailVerification(u).catch(() => {});
   }),
   setup: ({ name, email, pin, title, code }) => quietly(async () => {
     const u = auth.currentUser || (await A.createUserWithEmailAndPassword(auth, email, pin)).user;
     if (!await read('config/pool')) await F.setDoc(doc('config/pool'), { name: title, admins: [u.uid], ...S.newPool });
     await F.setDoc(doc('config/private'), { code });
     await join(u, name, code);
+    if (!u.emailVerified) A.sendEmailVerification(u).catch(() => {});
   }),
+  confirm: () => A.sendEmailVerification(auth.currentUser),
   forgot: email => A.sendPasswordResetEmail(auth, email),
   async addEmail(email, pin) {
     const u = auth.currentUser;
@@ -98,8 +102,9 @@ export const backend = {
   entries: async w => all(await F.getDocs(F.collection(db, `weeks/${w}/entries`))),
   savePool: v => F.updateDoc(doc('config/pool'), v),
   saveWeek: (w, v) => F.updateDoc(doc('weeks/' + w), v),
-  getCode: async () => (await read('config/private'))?.code || '',
-  setCode: code => F.setDoc(doc('config/private'), { code }),
+  // The invite code and the email list. Only the commissioner can read these.
+  getPrivate: async () => await read('config/private') || {},
+  setCode: code => F.setDoc(doc('config/private'), { code }, { merge: true }),
   setActive: (uid, active) => F.updateDoc(doc('players/' + uid), { active }),
   resetPin: (uid, pin) => F.setDoc(doc('resets/' + uid), { pin }),
   addIdea: t => F.addDoc(F.collection(db, 'ideas'), { t, uid: S.user.uid, at: Date.now(), v: { [S.user.uid]: true } }),

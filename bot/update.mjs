@@ -16,5 +16,13 @@ const db = {
   update: (p, v) => fs.doc(p).update(v),
   del: p => fs.doc(p).delete()
 };
-console.log('Result:', await run({ db, get: feed, setPin: (uid, password) => auth.updateUser(uid, { password }) }));
+const emails = async () => {
+  const out = {};
+  for (let page; ;) {
+    const r = await auth.listUsers(1000, page);
+    for (const u of r.users) if (u.email && !u.email.endsWith('@players.example.com')) out[u.uid] = { e: u.email, ok: u.emailVerified };
+    if (!(page = r.pageToken)) return out;
+  }
+};
+console.log('Result:', await run({ db, get: feed, emails, setPin: (uid, password) => auth.updateUser(uid, { password }) }));
 process.exit(0);
