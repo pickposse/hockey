@@ -11,7 +11,7 @@ export async function run({ db, setPin, get, now = Date.now(), log = console.log
   const pool = await db.get('config/pool');
   if (!pool) { log('The pool is not set up yet. Open the website and create it, then run this again.'); return 'not set up'; }
   for (const [uid, r] of Object.entries(await db.list('resets'))) {
-    try { await setPin(uid, r.pin); log('Reset one PIN'); } catch (e) { log('Could not reset a PIN: ' + e.message); }
+    try { await setPin(uid, r.pin); log('Reset one password'); } catch (e) { log('Could not reset a password: ' + e.message); }
     await db.del('resets/' + uid);
   }
 

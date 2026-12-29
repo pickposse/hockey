@@ -88,3 +88,4 @@ nav div{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{position:relati
 .bub{display:inline-block;text-align:left;background:var(--soft);border-radius:12px;padding:8px 12px;overflow-wrap:anywhere}.mine .bub{background:var(--sel);color:var(--selink)}
 .del{display:block;font-size:13px;font-weight:400;color:var(--dim);padding:4px 2px;min-height:32px}.mine .del{margin-left:auto}
 #chatf{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding-top:12px}
+.pw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}

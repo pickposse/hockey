@@ -88,7 +88,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isPlayer() && resource.data.uid == request.auth.uid);
     }
 
-    // A temporary PIN from the commissioner. The score updater applies it, then deletes it.
+    // A temporary password from the commissioner. The score updater applies it, then deletes it.
     match /resets/{uid} { allow read, write: if isAdmin(); }
   }
 }

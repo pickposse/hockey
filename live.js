@@ -15,10 +15,10 @@ const real = u => u?.email && !u.email.endsWith(NOMAIL) ? u.email : null;
 const doc = p => F.doc(db, p), read = async p => { const d = await F.getDoc(doc(p)); return d.exists() ? d.data() : null; };
 
 const SAY = {
-  'auth/invalid-credential': "That name and PIN don't match. If you added an email, sign in with the email instead of your name.",
+  'auth/invalid-credential': "That name and password don't match. If you added an email, sign in with the email instead of your name.",
   'auth/email-already-in-use': 'That name or email already has an account. Sign in instead, or choose a different name.',
   'auth/invalid-email': "That email doesn't look right.",
-  'auth/weak-password': 'Use a PIN of at least 6 digits.',
+  'auth/weak-password': 'Use a password of at least 6 characters.',
   'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
   'auth/network-request-failed': "Can't connect. Check your internet and try again.",
   'permission-denied': "That wasn't allowed. The game may have just started, or the invite code may be wrong."
