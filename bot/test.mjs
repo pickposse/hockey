@@ -46,7 +46,7 @@ games.find(g => g.id == W.slate[10]).sched = 'PPD';                       // pos
 const mv = games.find(g => g.id == W.slate[11]); mv.startTimeUTC = new Date(W.starts[11] + 2 * H).toISOString(); // moved later
 await go(); assert.equal(store['weeks/2027-01-04'].starts[11], W.starts[11] + 2 * H, 'follows a new start time');
 now = Date.parse('2027-01-08T12:00:00Z'); await go(); assert(store['weeks/2027-01-11'], 'next week opens Thursday');
-store['weeks/2027-01-11'].rebuild = true; store['weeks/2027-01-11'].rules.games = 8; await go(); assert.equal(store['weeks/2027-01-11'].slate.length, 8);
+for (const n of [16, 8]) { store['weeks/2027-01-11'].rebuild = true; store['weeks/2027-01-11'].rules.games = n; await go(); assert.equal(store['weeks/2027-01-11'].slate.length, n); }
 now = Date.parse('2027-01-11T12:00:00Z'); await go(); R = store['results/2027-01-04'];
 const P = { x: { name: 'X', active: true }, y: { name: 'Y', active: true }, z: { name: 'Z', active: true } }, k = store['weeks/2027-01-04'], t = weekTable(k, R, P);
 assert(t.done); assert.equal(R.games[W.slate[10]].st, 'void');

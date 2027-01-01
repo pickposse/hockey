@@ -53,18 +53,26 @@ service cloud.firestore {
           && entryOk(get(/databases/$(database)/documents/weeks/$(w)).data, request.resource.data, resource.data);
       }
     }
+    // k = the week, n = the entry being saved, o = the entry before it.
     function entryOk(k, n, o) {
+      let now = request.time.toMillis();
+      let was = o.b.toSet();
+      let stars = n.b.toSet();
+      // Every game whose pick or key-pick star is being changed by this save.
+      let ch = n.p.diff(o.p).affectedKeys().union(stars.difference(was)).union(was.difference(stars));
       return n.keys().hasOnly(['p', 'b', 'g']) && n.p is map && n.b is list
-        && k.slate.hasAll(n.p.keys()) && k.slate.hasAll(n.b) && n.b.size() <= k.rules.best
-        && (n.g == o.g || (request.time.toMillis() < k.tieStart && (n.g == null || (n.g is int && n.g >= 0 && n.g <= 40))))
-        && slot(k, n, o, 0) && slot(k, n, o, 1) && slot(k, n, o, 2) && slot(k, n, o, 3) && slot(k, n, o, 4)
-        && slot(k, n, o, 5) && slot(k, n, o, 6) && slot(k, n, o, 7) && slot(k, n, o, 8) && slot(k, n, o, 9)
-        && slot(k, n, o, 10) && slot(k, n, o, 11) && slot(k, n, o, 12) && slot(k, n, o, 13);
+        && k.slate.hasAll(n.p.keys()) && n.p.values().hasOnly(['a', 'h'])
+        && k.slate.hasAll(n.b) && n.b.size() <= k.rules.best
+        && (n.g == o.g || (now < k.tieStart && (n.g == null || (n.g is int && n.g >= 0 && n.g <= 40))))
+        && open(k, ch, now, 0) && open(k, ch, now, 1) && open(k, ch, now, 2) && open(k, ch, now, 3)
+        && open(k, ch, now, 4) && open(k, ch, now, 5) && open(k, ch, now, 6) && open(k, ch, now, 7)
+        && open(k, ch, now, 8) && open(k, ch, now, 9) && open(k, ch, now, 10) && open(k, ch, now, 11)
+        && open(k, ch, now, 12) && open(k, ch, now, 13) && open(k, ch, now, 14) && open(k, ch, now, 15)
+        && k.slate.size() <= 16;
     }
-    function slot(k, n, o, i) {
-      return i >= k.slate.size() || (request.time.toMillis() < k.starts[i]
-        ? n.p.get(k.slate[i], 'a') in ['a', 'h']
-        : n.p.get(k.slate[i], '') == o.p.get(k.slate[i], '') && (k.slate[i] in n.b) == (k.slate[i] in o.b));
+    // Game i may only change before it starts.
+    function open(k, ch, now, i) {
+      return i >= k.slate.size() || !(k.slate[i] in ch) || now < k.starts[i];
     }
 
     match /ideas/{id} {

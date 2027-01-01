@@ -33,7 +33,7 @@ WPG|Winnipeg|Jets|#0a2350
 WSH|Washington|Capitals|#9f1126`.split('\n').map(l => { const [k, city, nick, color] = l.split('|'); return [k, { city, nick, color }]; }));
 
 export const DEFAULT_RULES = { games: 12, best: 3, bonus: 1, drop: 2 };
-export const MAX_GAMES = 14; // the database rules check up to 14 games
+export const MAX_GAMES = 16; // firestore.rules checks this many; change both together
 export const DAY = 864e5;
 
 export const team = k => TEAMS[k] || { city: k, nick: '', color: '#444' };
